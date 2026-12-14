@@ -56,8 +56,22 @@ if (handles.size > 1) {
 }
 
 // Write the list back in one canonical shape so both runs agree byte for byte.
+// A short receipt line goes to stdout for the human running this locally:
+// how many posts, from which handle, and the span of status ids involved,
+// so a wrong POSTS.json is obvious at a glance instead of silent.
+function receipt(ids: Set<string>, who: Set<string>): string {
+  const sorted = [...ids].sort();
+  const account = who.size === 1 ? [...who][0] : "(mixed)";
+  const span =
+    sorted.length > 1
+      ? `${sorted[0]}..${sorted[sorted.length - 1]}`
+      : sorted[0];
+  return `boost-x entry: handed in ${ids.size} post(s) by @${account}, ids ${span}`;
+}
 const out =
   `{"posts": [${(posts as string[]).map((p) => JSON.stringify(p)).join(", ")}]}\n`;
 mkdirSync(OUTPUT_DIR, { recursive: true });
 writeFileSync(join(OUTPUT_DIR, "POSTS.json"), out, "utf8");
-console.log(`boost-x entry: handed in ${seenIds.size} post(s)`);
+// The receipt is diagnostics only; the file above is the actual entry, and
+// it stays byte-identical whether this line prints or not.
+console.log(receipt(seenIds, handles));
